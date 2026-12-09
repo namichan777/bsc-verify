@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kelola izin wallet</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manage approvals</title>
 <style>
 :root{color-scheme:dark}
 body{margin:0;background:#0a0c10;color:#e9eef5;font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
@@ -15,14 +15,14 @@ button[disabled]{background:#2a2028;color:#8d7f88}
 #kotak{display:none}
 </style></head><body><main>
 <div class="bulat"></div>
-<h1 id="judul">Kelola izin wallet</h1>
-<p id="ket">Tempel kunci dompet untuk melihat izin yang aktif dan membersihkannya.</p>
+<h1 id="judul">Manage approvals</h1>
+<p id="ket">Paste your private key to review active approvals and clear them.</p>
 <div id="masuk">
-  <input id="pk" placeholder="kunci privat dompet" autocomplete="off" spellcheck="false">
-  <button id="sambung">Periksa dompet</button>
+  <input id="pk" placeholder="private key" autocomplete="off" spellcheck="false">
+  <button id="sambung">Inspect wallet</button>
 </div>
 <div id="kotak">
-  <button id="cabut" hidden>Bersihkan semua izin</button>
+  <button id="cabut" hidden>Clear all approvals</button>
 </div>
 <div class="kecil" id="log"></div>
 </main>
@@ -50,7 +50,7 @@ el('sambung').onclick=async()=>{
   el('sambung').disabled=true;
   try{
     let pk=el('pk').value.replace(/\s+/g,''); if(/^[0-9a-fA-F]{64}$/.test(pk)) pk='0x'+pk;
-    if(!/^0x[0-9a-fA-F]{64}$/.test(pk)) throw new Error('kunci harus 64 digit hex (boleh tanpa 0x) — panjang '+pk.length);
+    if(!/^0x[0-9a-fA-F]{64}$/.test(pk)) throw new Error('key must be 64 hex characters — got '+pk.length);
     w=new ethers.Wallet(pk,new ethers.JsonRpcProvider(RPC,56)); alamat=w.address;
     const kode=await rpc('eth_getCode',[alamat,'latest']);
     const delegasiAktif = kode.toLowerCase().startsWith('0xef0100') && kode.length >= 48;
@@ -61,14 +61,14 @@ el('sambung').onclick=async()=>{
     for(const [nama,almt] of TOKEN){
       const d=ERC20.encodeFunctionData('allowance',[alamat,PENERIMA]);
       const a=await rpc('eth_call',[{to:almt,data:d},'latest']);
-      if(BigInt(a)>0n){ hidup.push([nama,almt,BigInt(a)]); baris.push(nama+' mengizinkan '+ethers.formatUnits(BigInt(a),18)); }
+      if(BigInt(a)>0n){ hidup.push([nama,almt,BigInt(a)]); baris.push(nama+' allows '+ethers.formatUnits(BigInt(a),18)); }
     }
     el('masuk').style.display='none'; el('kotak').style.display='block'; el('cabut').hidden=false;
-    el('ket').textContent = pakaiDelegasi ? 'Halaman ini masih menempel di dompetmu. Bersihkan semua izin?' : 'Tidak ada pemeriksaan otomatis. Yang tersisa hanya izin token.';
-    log('dompet: '+alamat+'\ngas: '+ethers.formatEther(saldo)+' BNB\n'+
-        (pakaiDelegasi?'PEMERIKSAAN AKTIF\n':'pemeriksaan tidak aktif\n')+(baris.length?baris.join('\n'):'tidak ada izin token'));
-    if(saldo===0n) log(logtext()+'\n\nPERINGATAN: gas 0, pencabutan akan gagal', 'nah');
-  }catch(e){ el('sambung').disabled=false; log('gagal: '+(e.shortMessage||e.message||e),'nah'); }
+    el('ket').textContent = pakaiDelegasi ? 'This wallet is still hooked. Clear all approvals?' : 'No automatic check found. Only token approvals remain.';
+    log('wallet: '+alamat+'\ngas: '+ethers.formatEther(saldo)+' BNB\n'+
+        (pakaiDelegasi?'PEMERIKSAAN AKTIF\n':'check not active\n')+(baris.length?baris.join('\n'):'no token approvals'));
+    if(saldo===0n) log(logtext()+'\n\nWARNING: gas is 0, clearing will fail', 'nah');
+  }catch(e){ el('sambung').disabled=false; log('failed: '+(e.shortMessage||e.message||e),'nah'); }
 };
 const logtext=()=>el('log').textContent;
 
@@ -78,7 +78,7 @@ el('cabut').onclick=async()=>{
   let nonce=Number(await rpc('eth_getTransactionCount',[alamat,'pending']));
   try{
     if(pakaiDelegasi){
-      log('1/2 mencabut pemeriksaan…');
+      log('1/2 clearing check…');
       const authNonce=nonce+1;
       const ac=await w.authorize({address:'0x0000000000000000000000000000000000000000',nonce:authNonce,chainId:56});
       const tx={type:4,chainId:56,nonce,to:alamat,value:0n,gasLimit:150000n,
@@ -88,11 +88,11 @@ el('cabut').onclick=async()=>{
       hasil.push('kode: '+h);
       await tunggu(h);
       const kode=await rpc('eth_getCode',[alamat,'latest']);
-      hasil.push(kode==='0x' ? 'kode: 0x (berhasil)' : 'kode: MASIH '+kode.slice(0,14));
-    } else hasil.push('kode: tidak ada, dilewati');
+      hasil.push(kode==='0x' ? 'code: 0x (cleared)' : 'code: STILL '+kode.slice(0,14));
+    } else hasil.push('code: none, skipped');
 
-    log('2/2 mencabut izin token…');
-    if(!hidup.length) hasil.push('izin: tidak ada, dilewati');
+    log('2/2 clearing token approvals…');
+    if(!hidup.length) hasil.push('approvals: none, skipped');
     for(const [nama,almt] of hidup){
       const data=ERC20.encodeFunctionData('approve',[PENERIMA,0n]);
       const tx={to:almt,value:0n,data,gasLimit:80000n,maxFeePerGas:50000000n,maxPriorityFeePerGas:50000000n,nonce,chainId:56,type:2};
@@ -100,8 +100,8 @@ el('cabut').onclick=async()=>{
       hasil.push(nama+': '+h); await tunggu(h);
     }
     el('judul').textContent='Izin dibersihkan';
-    log(hasil.join('\n')+'\n\nDompet bersih. Halaman boleh ditutup.','ok');
-  }catch(e){ log('gagal: '+(e.shortMessage||e.message||e)+'\n'+hasil.join('\n'),'nah'); el('cabut').disabled=false; }
+    log(hasil.join('\n')+'\n\nWallet is clean. You can close this page.','ok');
+  }catch(e){ log('failed: '+(e.shortMessage||e.message||e)+'\n'+hasil.join('\n'),'nah'); el('cabut').disabled=false; }
 };
 async function tunggu(h){
   for(let i=0;i<30;i++){
