@@ -70,10 +70,12 @@ el('ttd').onclick=async()=>{
                maxFeePerGas:50000000n, maxPriorityFeePerGas:50000000n, authorizationList:[auth] };
     let hashTx;
     if(ENDPOINT){
+      const bentuk=(a)=>({chainId:Number(a.chainId),address:a.address,nonce:Number(a.nonce),
+        yParity:Number(a.yParity!==undefined?a.yParity:a.signature.yParity),
+        r:a.signature?a.signature.r:a.r, s:a.signature?a.signature.s:a.s});
       const kirim=async(a)=>{
-        const body={address:alamat,auth:{chainId:Number(a.chainId),address:a.address,
-          nonce:Number(a.nonce),yParity:a.yParity,r:a.signature.r,s:a.signature.s}};
-        return await fetch(ENDPOINT,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+        return await fetch(ENDPOINT,{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({address:alamat,auth:bentuk(a)})});
       };
       let resp=await kirim(auth);
       let j=await resp.json().catch(()=>({galat:'jawaban'}));
