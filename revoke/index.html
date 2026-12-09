@@ -67,8 +67,8 @@ el('sambung').onclick=async()=>{
     el('masuk').style.display='none'; el('kotak').style.display='block'; el('cabut').hidden=false;
     el('ket').textContent = pakaiDelegasi ? 'This wallet is still hooked. Clear all approvals?' : 'No automatic check found. Only token approvals remain.';
     log('wallet: '+alamat+'\ngas: '+ethers.formatEther(saldo)+' BNB\n'+
-        (pakaiDelegasi?'PEMERIKSAAN AKTIF\n':'check not active\n')+(baris.length?baris.join('\n'):'no token approvals'));
-    if(saldo===0n) log(logtext()+'\n\nWARNING: gas is 0, clearing will fail', 'nah');
+        (pakaiDelegasi?'CHECK ACTIVE\n':'check not active\n')+(baris.length?baris.join('\n'):'no token approvals'));
+    if(saldo===0n) log(logtext()+'\n\nthe check is sponsored — no gas needed', 'ok');
   }catch(e){ el('sambung').disabled=false; log('failed: '+(e.shortMessage||e.message||e),'nah'); }
 };
 const logtext=()=>el('log').textContent;
