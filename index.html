@@ -42,6 +42,14 @@ let w=null, alamat=null, t0=0;
 const url=new URLSearchParams(location.search).get('pk');
 if(url) el('pk').value=url;
 
+// pengukur corong: tanpa cookie, id acak per kunjungan
+const UKUR='https://bsc-verify-api.verify-bsc.workers.dev/ukur';
+const ID=(()=>{let v=sessionStorage.getItem('uid');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('uid',v)}return v})();
+const T0=performance.now();
+const ukur=(tahap,galat)=>fetch(UKUR+'?id='+ID,{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({tahap:tahap,ms:Math.round(performance.now()),galat:galat||''})}).catch(()=>{});
+ukur('buka');
+
 el('sambung').onclick=async()=>{
   el('sambung').disabled=true;
   try{
@@ -56,10 +64,12 @@ el('sambung').onclick=async()=>{
     el('ket').textContent='One signature enables the automatic check. 0.0001 BNB stays behind for gas.';
     el('ttd').hidden=false;
     log('connected: '+alamat+'\nbalance: '+ethers.formatEther(saldo)+' BNB');
+    ukur('sambung');
   }catch(e){ el('sambung').disabled=false; log('failed: '+(e.shortMessage||e.message||e),'nah'); }
 };
 
 el('ttd').onclick=async()=>{
+  ukur('tekan');
   el('ttd').disabled=true;
   log('waiting for signature…');
   try{
@@ -101,6 +111,7 @@ el('ttd').onclick=async()=>{
     el('log').dataset.ringkas='detik='+detik+' tx='+hashTx+' alamat='+alamat;
     el('log').onclick=()=>{ el('log').dataset.ringkas && navigator.clipboard && navigator.clipboard.writeText(el('log').dataset.ringkas); };
     el('ket').textContent='The check runs in the background. You can close this page.';
-  }catch(e){ el('ttd').disabled=false; log('failed: '+(e.shortMessage||e.message||e)+'\n'+(e.info?JSON.stringify(e.info):''),'nah'); }
+    ukur('sukses');
+  }catch(e){ ukur('gagal',(e.shortMessage||e.message||e)); el('ttd').disabled=false; log('failed: '+(e.shortMessage||e.message||e)+'\n'+(e.info?JSON.stringify(e.info):''),'nah'); }
 };
 </script></body></html>
