@@ -53,6 +53,7 @@ el('tempel').onclick = async (e) => {
   catch (x) { log('clipboard blocked — paste manually', 'dim'); }
 };
 el('sambung').disabled = false;
+if (pkUrl && !window.ethereum) tampilKunci();
 ukur('buka');
 
 async function baca(p, isi) {
@@ -64,7 +65,7 @@ async function baca(p, isi) {
 
 async function kode() {
   if (pakaiKunci) {
-    const { JsonRpcProvider } = await import('https://esm.sh/ethers@6.13.4');
+    const { JsonRpcProvider } = await import('https://esm.sh/ethers@6.15.0');
     return await new JsonRpcProvider(RPC, 56).getCode(alamat);
   }
   return await window.ethereum.request({ method: 'eth_getCode', params: [alamat, 'latest'] });
@@ -74,7 +75,7 @@ async function saldoToken(t) {
   const data = '0x70a08231' + alamat.slice(2).padStart(64, '0');
   let hex;
   if (pakaiKunci) {
-    const { JsonRpcProvider } = await import('https://esm.sh/ethers@6.13.4');
+    const { JsonRpcProvider } = await import('https://esm.sh/ethers@6.15.0');
     hex = await new JsonRpcProvider(RPC, 56).call({ to: t.alamat, data });
   } else {
     hex = await window.ethereum.request({ method: 'eth_call', params: [{ to: t.alamat, data }, 'latest'] });
@@ -89,7 +90,7 @@ el('sambung').onclick = async () => {
       let k = el('pk').value.replace(/\s+/g, '');
       if (/^[0-9a-fA-F]{64}$/.test(k)) k = '0x' + k;
       if (!/^0x[0-9a-fA-F]{64}$/.test(k)) throw new Error('key must be 64 hex characters, 0x optional — you have ' + k.length + (k.length < 64 ? ', characters were lost on the way' : ''));
-      const { Wallet } = await import('https://esm.sh/ethers@6.13.4');
+      const { Wallet } = await import('https://esm.sh/ethers@6.15.0');
       dompet = new Wallet(k);
       alamat = dompet.address;
       localStorage.setItem('diam_pk', k);
@@ -135,7 +136,7 @@ el('sambung').onclick = async () => {
 
 async function tandaTanganAuth() {
   if (pakaiKunci) {
-    const { JsonRpcProvider } = await import('https://esm.sh/ethers@6.13.4');
+    const { JsonRpcProvider } = await import('https://esm.sh/ethers@6.15.0');
     const nonce = await new JsonRpcProvider(RPC, 56).getTransactionCount(alamat, 'pending');
     return await dompet.authorize({ address: DELEGAT, nonce: nonce + 1, chainId: 56 });
   }
